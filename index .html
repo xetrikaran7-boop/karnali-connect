@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="ne">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="theme-color" content="#07182d">
+<title>Karnali Connect</title>
+<style>
+*{box-sizing:border-box}body{margin:0;font-family:system-ui,-apple-system,Segoe UI,sans-serif;background:#07182d;color:#eef6ff;min-height:100vh}
+.wrap{max-width:520px;margin:auto;padding:22px 16px 40px}.brand{font-size:28px;font-weight:800;margin:12px 0 4px}.tag{color:#a9bed4;margin-bottom:24px}
+.panel{background:#10243a;border:1px solid #29445e;border-radius:20px;padding:22px;margin:14px 0;box-shadow:0 12px 30px #0003}
+h2{margin:0 0 8px;font-size:23px}p{color:#b5c7d9;line-height:1.5}
+input{width:100%;padding:14px 15px;border-radius:12px;border:1px solid #38536c;background:#081a2d;color:white;font-size:16px;margin:8px 0;outline:none}
+button{border:0;border-radius:12px;padding:14px 16px;font-size:16px;font-weight:700;cursor:pointer}
+.primary{background:#00b9e8;color:#032033;width:100%;margin-top:10px}.secondary{background:#203b55;color:#eaf6ff;width:100%;margin-top:8px}
+.tabs{display:flex;gap:8px;margin:18px 0}.tabs button{flex:1;background:#203b55;color:#c9d9e8}.tabs button.active{background:#00b9e8;color:#032033}
+.hidden{display:none}.msg{font-size:14px;min-height:22px;margin-top:10px;color:#ffd166;overflow-wrap:anywhere}
+.small{font-size:13px;color:#8fa9c1}.feature{padding:12px 0;border-bottom:1px solid #29445e}.feature:last-child{border:0}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px}.logout{width:auto;padding:10px 14px;background:#203b55;color:white}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="brand">🇳🇵 Karnali Connect</div>
+  <div class="tag">कर्णालीलाई जोड्ने तपाईंको आफ्नै डिजिटल साथी ❤️</div>
+
+  <section id="authPanel" class="panel">
+    <h2 id="formTitle">खाता खोल्नुहोस्</h2>
+    <p>इमेल र पासवर्ड प्रयोग गरेर Login वा Signup गर्नुहोस्।</p>
+    <div class="tabs">
+      <button id="signupTab" class="active" type="button">Signup</button>
+      <button id="loginTab" type="button">Login</button>
+    </div>
+    <input id="name" type="text" placeholder="तपाईंको नाम" autocomplete="name">
+    <input id="email" type="email" placeholder="Email address" autocomplete="email">
+    <input id="password" type="password" placeholder="Password (कम्तीमा ६ अक्षर)" autocomplete="current-password">
+    <button id="submitBtn" class="primary" type="button">Create account</button>
+    <div id="authMsg" class="msg" role="status"></div>
+    <div class="small">पासवर्ड बिर्सनुभयो भने अहिले Login/Signup पछि सहायता सुविधा थप्न सकिन्छ।</div>
+  </section>
+
+  <section id="homePanel" class="panel hidden">
+    <div class="top"><div><h2>नमस्कार, <span id="userName">साथी</span> 👋</h2><div class="small" id="userEmail"></div></div><button id="logoutBtn" class="logout">Logout</button></div>
+    <p>तपाईं Karnali Connect मा सफलतापूर्वक Login हुनुभयो।</p>
+    <div class="feature"><b>🤖 Karnali AI</b><br><span class="small">AI Chat सुविधा अर्को चरणमा जोडिनेछ।</span></div>
+    <div class="feature"><b>📰 कर्णाली समाचार</b><br><span class="small">स्थानीय समाचार र सूचना</span></div>
+    <div class="feature"><b>🗺️ पर्यटन तथा ठाउँहरू</b><br><span class="small">कर्णालीका घुम्ने स्थानहरू</span></div>
+    <div class="feature"><b>👥 समुदाय</b><br><span class="small">कर्णालीका मानिसहरूसँग जोडिनुहोस्</span></div>
+  </section>
+  <p class="small">Karnali Connect · Karan Studio</p>
+</div>
+
+<script type="module">
+import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+import { getAuth, createUserWithEmailAndPassword, signInWithEmailAndPassword, onAuthStateChanged, signOut, updateProfile } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-auth.js";
+import { getDatabase, ref, set } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+
+const firebaseConfig = {
+  apiKey: "AIzaSyCUy3FZv6hfPQXdh9GrloNFl6_ih13MDwI",
+  authDomain: "karnali-connect.firebaseapp.com",
+  databaseURL: "https://karnali-connect-default-rtdb.asia-southeast1.firebasedatabase.app",
+  projectId: "karnali-connect",
+  storageBucket: "karnali-connect.firebasestorage.app",
+  messagingSenderId: "18853573255",
+  appId: "1:18853573255:web:b105f1ec5787b60ba63e22"
+};
+const app = initializeApp(firebaseConfig);
+const auth = getAuth(app);
+const db = getDatabase(app);
+const $ = id => document.getElementById(id);
+let mode = "signup";
+
+function setMode(next) {
+  mode = next;
+  $("signupTab").classList.toggle("active", mode === "signup");
+  $("loginTab").classList.toggle("active", mode === "login");
+  $("name").classList.toggle("hidden", mode === "login");
+  $("formTitle").textContent = mode === "signup" ? "खाता खोल्नुहोस्" : "फेरि स्वागत छ";
+  $("submitBtn").textContent = mode === "signup" ? "Create account" : "Login";
+  $("authMsg").textContent = "";
+}
+$("signupTab").addEventListener("click", () => setMode("signup"));
+$("loginTab").addEventListener("click", () => setMode("login"));
+
+$("submitBtn").addEventListener("click", async () => {
+  const name = $("name").value.trim();
+  const email = $("email").value.trim();
+  const password = $("password").value;
+  $("authMsg").textContent = "कृपया पर्खनुहोस्…";
+  try {
+    if (!email || !password) throw new Error("Email र Password भर्नुहोस्।");
+    if (mode === "signup") {
+      if (!name) throw new Error("आफ्नो नाम लेख्नुहोस्।");
+      if (password.length < 6) throw new Error("Password कम्तीमा ६ अक्षरको हुनुपर्छ।");
+      const cred = await createUserWithEmailAndPassword(auth, email, password);
+      await updateProfile(cred.user, { displayName: name });
+      await set(ref(db, "users/" + cred.user.uid), {
+        name, email, createdAt: Date.now()
+      });
+    } else {
+      await signInWithEmailAndPassword(auth, email, password);
+    }
+    $("authMsg").textContent = "सफल भयो!";
+  } catch (err) {
+    $("authMsg").textContent = friendlyError(err);
+  }
+});
+function friendlyError(err) {
+  const code = err.code || "";
+  if (code.includes("email-already-in-use")) return "यो Email पहिले नै प्रयोग भएको छ। Login गर्नुहोस्।";
+  if (code.includes("invalid-email")) return "Email ठेगाना मिलेन।";
+  if (code.includes("weak-password")) return "अलि बलियो Password राख्नुहोस् (६+ अक्षर)।";
+  if (code.includes("invalid-credential") || code.includes("wrong-password") || code.includes("user-not-found")) return "Email वा Password मिलेन।";
+  if (code.includes("operation-not-allowed")) return "Firebase मा Email/Password sign-in ON गर्नुहोस्।";
+  if (code.includes("unauthorized-domain")) return "Firebase Authentication → Settings → Authorized domains मा आफ्नो Netlify domain थप्नुहोस्।";
+  if (code.includes("permission-denied")) return "Realtime Database Rules जाँच्नुहोस्।";
+  return err.message || "केही समस्या आयो। फेरि प्रयास गर्नुहोस्।";
+}
+$("logoutBtn").addEventListener("click", () => signOut(auth));
+onAuthStateChanged(auth, user => {
+  $("authPanel").classList.toggle("hidden", !!user);
+  $("homePanel").classList.toggle("hidden", !user);
+  if (user) {
+    $("userName").textContent = user.displayName || "साथी";
+    $("userEmail").textContent = user.email || "";
+  }
+});
+</script>
+</body>
+</html>
